@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this software or benchmark data in academic research, please cite it using the metadata below."
+title: "Physics-Informed Neural Network Lab: 1D Heat Equation Benchmark"
+version: 0.1.0
+date-released: 2026-09-07
+authors:
+  - family-names: "Mohammadrezaei"
+    given-names: "Arash"
+    email: "arashrezaii28@gmail.com"
+url: "https://github.com/Arashsyberbrother/physics-informed-neural-network-lab"
+repository-code: "https://github.com/Arashsyberbrother/physics-informed-neural-network-lab"
+abstract: >-
+  A reproducible scientific computing and Physics-Informed Neural Network (PINN)
+  laboratory evaluating deep neural networks against exact analytical solutions
+  and classical implicit Crank-Nicolson finite-difference methods for the 1D
+  transient heat conduction equation. Includes autograd PDE residual formulation,
+  Latin Hypercube Sampling, convergence and error analyses, and automated testing.
+keywords:
+  - physics-informed-neural-networks
+  - scientific-machine-learning
+  - heat-conduction
+  - partial-differential-equations
+  - crank-nicolson
+  - numerical-methods
+  - computational-physics
+license: MIT

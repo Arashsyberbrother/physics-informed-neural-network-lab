@@ -51,23 +51,25 @@ $$\mathcal{N}[u^*] \equiv \frac{\partial u^*}{\partial t} - \alpha \frac{\partia
 ## 3. Physics-Informed Neural Network (PINN) Formulation
 
 A neural network parameterized by synaptic weights and biases $\theta$ acts as a universal function approximator:
-$$\hat{u}_\theta(x, t) \approx u(x, t)$$
+$$u_\theta(x, t) \approx u(x, t)$$
 
 ### 3.1 Automatic Differentiation Residual
 Rather than approximating spatial and temporal derivatives via truncated numerical stencils (e.g. finite differences), PINNs leverage algorithmic automatic differentiation (autograd) via the chain rule to evaluate exact spatial and temporal gradients with machine precision:
 
-$$f_\theta(x, t) \equiv \frac{\partial \hat{u}_\theta}{\partial t} - \alpha \frac{\partial^2 \hat{u}_\theta}{\partial x^2}$$
+$$f_\theta(x, t) \equiv \frac{\partial u_\theta}{\partial t} - \alpha \frac{\partial^2 u_\theta}{\partial x^2}$$
 
 ### 3.2 Multi-Objective Loss Function
 The network parameters $\theta^*$ are determined by minimizing the composite loss:
-$$\theta^* = \arg\min_\theta \mathcal{L}(\theta)$$
+$$\theta^* = \arg\min_\theta \mathcal{L}_{\text{total}}(\theta)$$
 
-$$\mathcal{L}(\theta) = \lambda_{\text{pde}} \mathcal{L}_{\text{pde}}(\theta) + \lambda_{\text{ic}} \mathcal{L}_{\text{ic}}(\theta) + \lambda_{\text{bc}} \mathcal{L}_{\text{bc}}(\theta)$$
+$$\mathcal{L}_{\text{total}} = \lambda_{\text{pde}} \mathcal{L}_{\text{pde}} + \lambda_{\text{ic}} \mathcal{L}_{\text{ic}} + \lambda_{\text{bc}} \mathcal{L}_{\text{bc}}$$
 
 where:
 1. **PDE Residual Loss**: Enforces governing physical laws across $N_f$ interior domain collocation points:
-   $$\mathcal{L}_{\text{pde}}(\theta) = \frac{1}{N_f} \sum_{i=1}^{N_f} \left| \frac{\partial \hat{u}_\theta}{\partial t}(x_f^i, t_f^i) - \alpha \frac{\partial^2 \hat{u}_\theta}{\partial x^2}(x_f^i, t_f^i) \right|^2$$
+   $$\mathcal{L}_{\text{pde}} = \frac{1}{N_f} \sum_{i=1}^{N_f} \left| \frac{\partial u_\theta}{\partial t}(x_f^i, t_f^i) - \alpha \frac{\partial^2 u_\theta}{\partial x^2}(x_f^i, t_f^i) \right|^2$$
+
 2. **Initial Condition Loss**: Enforces the initial temperature profile across $N_0$ initial points:
-   $$\mathcal{L}_{\text{ic}}(\theta) = \frac{1}{N_0} \sum_{j=1}^{N_0} \left| \hat{u}_\theta(x_0^j, 0) - \sin(\pi x_0^j) \right|^2$$
+   $$\mathcal{L}_{\text{ic}} = \frac{1}{N_0} \sum_{j=1}^{N_0} \left| u_\theta(x_0^j, 0) - \sin(\pi x_0^j) \right|^2$$
+
 3. **Boundary Condition Loss**: Enforces Dirichlet wall conditions across $N_b$ boundary points:
-   $$\mathcal{L}_{\text{bc}}(\theta) = \frac{1}{N_b} \sum_{k=1}^{N_b} \left( \left| \hat{u}_\theta(0, t_b^k) \right|^2 + \left| \hat{u}_\theta(1, t_b^k) \right|^2 \right)$$
+   $$\mathcal{L}_{\text{bc}} = \frac{1}{N_b} \sum_{k=1}^{N_b} \left( |u_\theta(0, t_b^k)|^2 + |u_\theta(1, t_b^k)|^2 \right)$$

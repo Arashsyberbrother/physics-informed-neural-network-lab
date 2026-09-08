@@ -38,7 +38,8 @@ A rigorous, reproducible computational physics and scientific machine learning l
 18. [Limitations](#18-limitations)
 19. [Future Work](#19-future-work)
 20. [References](#20-references)
-21. [License](#21-license)
+21. [Citation](#21-citation)
+22. [License](#22-license)
 
 ---
 
@@ -101,9 +102,9 @@ $$u^*(x, t) = \sin(\pi x) \exp(-\alpha \pi^2 t)$$
 ## 5. PINN Methodology
 
 The PINN methodology proceeds in four steps:
-1. **Network Parameterization**: Represent the unknown field $u(x, t)$ by a multi-layer perceptron $\hat{u}_\theta(x, t)$ parameterized by synaptic weights and biases $\theta$.
+1. **Network Parameterization**: Represent the unknown field $u(x, t)$ by a multi-layer perceptron $u_\theta(x, t)$ parameterized by synaptic weights and biases $\theta$.
 2. **Continuous Spatio-Temporal Sampling**: Sample coordinates in the interior domain, at the initial boundary, and along spatial boundaries using Latin Hypercube Sampling (LHS).
-3. **Autograd Differential Residuals**: Pass coordinate tensors through the network with gradient tracking enabled, evaluating $\partial \hat{u}/\partial t$ and $\partial^2 \hat{u}/\partial x^2$ with machine precision.
+3. **Autograd Differential Residuals**: Pass coordinate tensors through the network with gradient tracking enabled, evaluating $\partial u_\theta/\partial t$ and $\partial^2 u_\theta/\partial x^2$ with machine precision.
 4. **Constrained Gradient Descent**: Formulate a composite multi-objective loss function and update $\theta$ via gradient descent (Adam) with learning rate annealing.
 
 ---
@@ -111,15 +112,15 @@ The PINN methodology proceeds in four steps:
 ## 6. Mathematical Formulation
 
 ### Autograd Derivation
-Let $\hat{u}_\theta(x, t)$ be the neural network output. Using PyTorch reverse-mode automatic differentiation:
+Let $u_\theta(x, t)$ be the neural network output. Using PyTorch reverse-mode automatic differentiation:
 
-$$\frac{\partial \hat{u}_\theta}{\partial t} = \nabla_t \hat{u}_\theta(x, t)$$
+$$\frac{\partial u_\theta}{\partial t} = \nabla_t u_\theta(x, t)$$
 
-$$\frac{\partial \hat{u}_\theta}{\partial x} = \nabla_x \hat{u}_\theta(x, t), \quad \frac{\partial^2 \hat{u}_\theta}{\partial x^2} = \nabla_x \left( \frac{\partial \hat{u}_\theta}{\partial x} \right)$$
+$$\frac{\partial u_\theta}{\partial x} = \nabla_x u_\theta(x, t), \quad \frac{\partial^2 u_\theta}{\partial x^2} = \nabla_x \left( \frac{\partial u_\theta}{\partial x} \right)$$
 
 The governing PDE residual is:
 
-$$f_\theta(x, t) \equiv \frac{\partial \hat{u}_\theta}{\partial t} - \alpha \frac{\partial^2 \hat{u}_\theta}{\partial x^2}$$
+$$f_\theta(x, t) \equiv \frac{\partial u_\theta}{\partial t} - \alpha \frac{\partial^2 u_\theta}{\partial x^2}$$
 
 For an exact physical solution, $f_\theta(x, t) = 0$ everywhere in $\Omega = (0, 1) \times (0, 1)$.
 
@@ -131,7 +132,7 @@ The default network architecture is a fully connected Multi-Layer Perceptron (ML
 - **Input layer**: 2 neurons (spatial coordinate $x$, temporal coordinate $t$)
 - **Hidden layers**: 4 hidden layers
 - **Neurons per hidden layer**: 64 neurons
-- **Activation function**: Hyperbolic Tangent ($\\tanh$), ensuring continuous second derivatives $\mathcal{C}^2$
+- **Activation function**: Hyperbolic Tangent ($\tanh$), ensuring continuous second derivatives $\mathcal{C}^2$
 - **Output layer**: 1 neuron (predicted scalar temperature $\hat{u}$)
 - **Weight Initialization**: Glorot / Xavier Normal initialization (`torch.nn.init.xavier_normal_`), biases set to zero.
 
@@ -143,16 +144,16 @@ All architectural hyperparameters are completely decoupled into `src/pinn/config
 
 The total objective function is a weighted linear combination of three distinct mean-squared error penalties:
 
-$$\mathcal{L}_{\text{total}}(\theta) = \lambda_{\text{pde}} \mathcal{L}_{\text{pde}}(\theta) + \lambda_{\text{ic}} \mathcal{L}_{\text{ic}}(\theta) + \lambda_{\text{bc}} \mathcal{L}_{\text{bc}}(\theta)$$
+$$\mathcal{L}_{\text{total}} = \lambda_{\text{pde}} \mathcal{L}_{\text{pde}} + \lambda_{\text{ic}} \mathcal{L}_{\text{ic}} + \lambda_{\text{bc}} \mathcal{L}_{\text{bc}}$$
 
 1. **PDE Residual Loss** ($N_f$ collocation points):
-   $$\mathcal{L}_{\text{pde}}(\theta) = \frac{1}{N_f} \sum_{i=1}^{N_f} \left| \frac{\partial \hat{u}_\theta}{\partial t}(x_f^i, t_f^i) - \alpha \frac{\partial^2 \hat{u}_\theta}{\partial x^2}(x_f^i, t_f^i) \right|^2$$
+   $$\mathcal{L}_{\text{pde}} = \frac{1}{N_f} \sum_{i=1}^{N_f} \left| \frac{\partial u_\theta}{\partial t}(x_f^i, t_f^i) - \alpha \frac{\partial^2 u_\theta}{\partial x^2}(x_f^i, t_f^i) \right|^2$$
 
 2. **Initial Condition Loss** ($N_0$ points at $t=0$):
-   $$\mathcal{L}_{\text{ic}}(\theta) = \frac{1}{N_0} \sum_{j=1}^{N_0} \left| \hat{u}_\theta(x_0^j, 0) - \sin(\pi x_0^j) \right|^2$$
+   $$\mathcal{L}_{\text{ic}} = \frac{1}{N_0} \sum_{j=1}^{N_0} \left| u_\theta(x_0^j, 0) - \sin(\pi x_0^j) \right|^2$$
 
 3. **Boundary Condition Loss** ($N_b$ points at $x \in \{0, 1\}$):
-   $$\mathcal{L}_{\text{bc}}(\theta) = \frac{1}{N_b} \sum_{k=1}^{N_b} \left( |\hat{u}_\theta(0, t_b^k)|^2 + |\hat{u}_\theta(1, t_b^k)|^2 \right)$$
+   $$\mathcal{L}_{\text{bc}} = \frac{1}{N_b} \sum_{k=1}^{N_b} \left( |u_\theta(0, t_b^k)|^2 + |u_\theta(1, t_b^k)|^2 \right)$$
 
 Weights $\lambda_{\text{pde}} = 1.0, \lambda_{\text{ic}} = 1.0, \lambda_{\text{bc}} = 1.0$ by default.
 
@@ -160,7 +161,7 @@ Weights $\lambda_{\text{pde}} = 1.0, \lambda_{\text{ic}} = 1.0, \lambda_{\text{b
 
 ## 9. Training Procedure
 
-- **Optimizer**: Adam ($\\beta_1 = 0.9, \\beta_2 = 0.999$, $\epsilon = 10^{-8}$)
+- **Optimizer**: Adam ($\beta_1 = 0.9, \beta_2 = 0.999$, $\epsilon = 10^{-8}$)
 - **Initial Learning Rate**: $\eta_0 = 10^{-3}$
 - **Learning Rate Schedule**: Cosine Annealing decay down to $\eta_{\min} = 10^{-6}$
 - **Point Sampling Strategy**: Latin Hypercube Sampling (LHS) via `scipy.stats.qmc` ensuring uniform space-filling properties without clustering.
@@ -192,10 +193,13 @@ Letting $r = \frac{\alpha \Delta t}{\Delta x^2}$, the interior node system forms
 ### Stability & Monotonicity Qualification
 - **A-Stability**: The von Neumann amplification factor is:
   $$\xi(\theta) = \frac{1 - 2r \sin^2(\theta/2)}{1 + 2r \sin^2(\theta/2)}$$
-  Since $|\xi(\theta)| \le 1$ for all wave numbers $\theta$ and all $r > 0$, Crank-Nicolson is unconditionally stable in the $L_2$ norm.
-- **Spurious Temporal Oscillations**: For high-frequency modes ($\theta = \pi$), when $r > 1$, $\xi(\pi) < 0$. Specifically, as $r \to \infty$, $\xi \to -1$, while $|\xi| \to 1$ (\xi \to -1, while |\xi| \to 1), $\xi \to -1$, while $|\xi| \to 1$. The alternating sign causes spurious non-physical temporal oscillations (loss of monotonicity) unless: (Specifically, as r → ∞, ξ → −1, while |ξ| → 1.)
+  Since $|\xi(\theta)| \le 1$ for all wave numbers $\theta = k \Delta x$ and all mesh ratios $r > 0$, Crank–Nicolson is A-stable for the linear diffusion equation (unconditionally stable in the $L_2$ sense).
+- **High-Frequency Oscillations (Non-Monotonicity)**: For high-frequency modes ($\theta = \pi$), the amplification factor simplifies to:
+  $$\xi(\pi) = \frac{1 - 2r}{1 + 2r}$$
+  When $r > 1$, $\xi(\pi)$ becomes negative. As $r \to \infty$ for the highest-frequency mode, $\xi \to -1$ and $|\xi| \to 1$. While the magnitude remains bounded by unity ($|\xi| \le 1$) ensuring $L_2$ stability, this produces non-monotone/oscillatory behavior across time steps.
+- **Monotonicity Criterion**: The condition:
   $$r = \frac{\alpha \Delta t}{\Delta x^2} \le 1 \implies \Delta t \le \frac{\Delta x^2}{\alpha}$$
-  For our smooth initial condition $u_0(x) = \sin(\pi x)$, high-frequency Fourier modes are absent, yielding quadratic convergence $\mathcal{O}(\Delta x^2 + \Delta t^2)$.
+  serves as a sufficient monotonicity/non-oscillation condition for this discrete setting, **not** as the general stability condition. For smooth initial conditions such as $u(x, 0) = \sin(\pi x)$, where high-frequency Fourier components are absent, the scheme exhibits clean quadratic convergence $\mathcal{O}(\Delta x^2 + \Delta t^2)$ without visible oscillation even when $r > 1$.
 
 ---
 
@@ -212,8 +216,10 @@ The following metrics represent actual empirical measurements obtained from runn
 | **Root Mean Squared Error (RMSE)** | **$2.3021 \times 10^{-3}$** | $8.3307 \times 10^{-6}$ |
 | **Relative $L_2$ Error** | **$9.0619 \times 10^{-3}$ (0.91%)** | $3.2792 \times 10^{-5}$ (0.003%) |
 | **Maximum Absolute Error ($L_\infty$)** | **$9.0255 \times 10^{-3}$** | $1.7521 \times 10^{-5}$ |
-| **Inference / Solve Time** | **16.62 ms** | 6.96 ms |
-| **Training Time (CPU)** | 264.85 s (4.4 min) | *N/A (Direct solve)* |
+| **Inference / Solve Time**\* | **74.77 ms** | 18.44 ms |
+| **Training Time (CPU)**\* | 264.85 s (~4.4 min) | *N/A (Direct solve)* |
+
+*\* Measured on the development CPU; runtime is hardware- and environment-dependent.*
 
 ### Crank-Nicolson Convergence Study
 
@@ -272,7 +278,7 @@ This project adheres to strict reproducibility standards:
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/your-username/physics-informed-neural-network-lab.git
+git clone https://github.com/Arashsyberbrother/physics-informed-neural-network-lab.git
 cd physics-informed-neural-network-lab
 
 # 2. Create virtual environment
@@ -377,7 +383,7 @@ physics-informed-neural-network-lab/
 
 ## 18. Limitations
 
-1. **Computational Overhead on Forward Problems**: For simple 1D linear diffusion, classical Crank-Nicolson executes in ~7 ms, whereas PINN optimization required ~265 seconds on CPU.
+1. **Computational Overhead on Forward Problems**: For simple 1D linear diffusion, classical Crank-Nicolson executes in ~18 ms, whereas PINN optimization required ~265 seconds on CPU.
 2. **Spectral Bias**: Neural networks with standard activation functions exhibit spectral bias, learning low-frequency components rapidly while struggling with steep gradients or discontinuities.
 3. **Hyperparameter Sensitivity**: The convergence of PINNs depends on balancing loss weights ($\lambda_{\text{pde}}, \lambda_{\text{ic}}, \lambda_{\text{bc}}$). Gradient magnitude imbalances can lead to sub-optimal local minima.
 4. **Optimization Landscape**: Non-convex optimization via gradient descent does not provide strict convergence guarantees comparable to matrix inversion in classical linear boundary value problems.
@@ -405,6 +411,22 @@ The modular architecture of this lab is designed to accommodate several natural 
 
 ---
 
-## 21. License
+## 21. Citation
+
+If you use this benchmark, code, or methodology in academic research or coursework, please cite:
+
+```bibtex
+@software{pinn_heat_lab_2026,
+  author = {Mohammadrezaei, Arash},
+  title = {Physics-Informed Neural Network Lab: 1D Heat Equation Benchmark},
+  year = {2026},
+  url = {https://github.com/Arashsyberbrother/physics-informed-neural-network-lab},
+  version = {0.1.0}
+}
+```
+
+---
+
+## 22. License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

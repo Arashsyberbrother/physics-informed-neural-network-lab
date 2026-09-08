@@ -28,22 +28,19 @@ $$\xi(\theta) = \frac{1 - 2r \sin^2(\theta/2)}{1 + 2r \sin^2(\theta/2)}, \quad \
 Since $r > 0$ and $\sin^2(\theta/2) \ge 0$:
 $$-1 < \xi(\theta) \le 1, \quad \forall r > 0, \; \forall \theta$$
 
-Thus, $|\xi(\theta)| \le 1$ unconditionally. The scheme is **A-stable** and unconditionally stable in the $L_2$ norm.
+Thus, $|\xi(\theta)| \le 1$ unconditionally. Crank–Nicolson is A-stable for the linear diffusion equation (unconditionally stable in the $L_2$ sense).
 
 ### 2.2 Potential Spurious Oscillations (Non-Monotonicity)
-A critical nuance often omitted in introductory texts is that Crank-Nicolson is **not L-stable**:
+A critical nuance in numerical analysis is that Crank–Nicolson is **not L-stable**:
 $$\lim_{r \to \infty} \xi(\pi) = \lim_{r \to \infty} \frac{1 - 2r}{1 + 2r} = -1$$
-Specifically, as r → ∞, ξ → −1, while |ξ| → 1.
 
+For high-frequency spatial modes ($\theta = \pi$), the amplification factor $\xi(\pi) = \frac{1 - 2r}{1 + 2r}$ becomes negative when $r > 1$. As $r \to \infty$ for the highest-frequency mode, $\xi \to -1$ and $|\xi| \to 1$. While the magnitude remains bounded by unity ($|\xi| \le 1$) ensuring $L_2$ stability, this produces non-monotone/oscillatory behavior across time steps.
 
-Specifically, as $r \to \infty$, $\xi \to -1$, while $|\xi| \to 1$ (\xi \to -1, while |\xi| \to 1), $\xi \to -1$, while $|\xi| \to 1$.
-
-For high-frequency spatial modes ($\theta = \pi$), if  > 1$, the amplification factor $\xi(\pi) < 0$. While the magnitude satisfies $|\xi| \le 1$ preserving $ stability, the negative sign causes the solution to flip signs at consecutive time steps, generating non-physical temporal oscillations.
-
-To preserve **monotonicity** and prevent spurious oscillations for arbitrary initial conditions containing high spatial frequencies, the time step must satisfy:
+The condition:
 $$r = \frac{\alpha \Delta t}{\Delta x^2} \le 1 \implies \Delta t \le \frac{\Delta x^2}{\alpha}$$
+serves as a sufficient monotonicity/non-oscillation condition for this discrete setting, **not** as the general stability condition.
 
-For smooth initial conditions (such as $u(x, 0) = \sin(\pi x)$, where only the lowest Fourier mode $\theta = \pi \Delta x \ll 1$ has non-zero amplitude), the scheme remains remarkably accurate and stable even when $r > 1$.
+For smooth initial conditions (such as $u(x, 0) = \sin(\pi x)$, where only the fundamental Fourier mode $\theta = \pi \Delta x \ll 1$ has non-zero amplitude), high-frequency modes are absent, and the scheme exhibits clean quadratic convergence $\mathcal{O}(\Delta x^2 + \Delta t^2)$ even when $r > 1$.
 
 ---
 
