@@ -11,9 +11,11 @@ A rigorous, reproducible computational physics and scientific machine learning l
 
 ## Example Validation Result
 
+![1D Heat Equation Benchmark Comparison](./results/figures/solution_comparison.png)
+
 | Analytical Ground Truth | PINN Prediction | Pointwise Absolute Error |
 | :---: | :---: | :---: |
-| ![Analytical Ground Truth](results/figures/analytical_solution.png) | ![PINN Prediction](results/figures/pinn_solution.png) | ![Pointwise Absolute Error](results/figures/absolute_error.png) |
+| ![Analytical Ground Truth](./results/figures/analytical_solution.png) | ![PINN Prediction](./results/figures/pinn_solution.png) | ![Pointwise Absolute Error](./results/figures/absolute_error.png) |
 
 | Metric | Analytical Benchmark | PINN Prediction (Research Model) | Crank–Nicolson FDM Baseline |
 | :--- | :---: | :---: | :---: |
@@ -83,7 +85,9 @@ Physics-Informed Neural Networks (PINNs) provide a mesh-free paradigm where phys
 
 Scientific Machine Learning merges physical principles with modern data-driven architectures. Rather than treating neural networks as pure black-box regression models requiring extensive labelled datasets, PINNs constrain optimization to the manifold of physically admissible states by penalizing differential operator residuals:
 
-$$\mathcal{N}[u] = 0$$
+$$
+\mathcal{N}[u] = 0
+$$
 
 Through algorithmic automatic differentiation (autograd), gradients with respect to coordinates $(x, t)$ are evaluated via exact chain-rule propagation on computational graphs. While automatic differentiation avoids finite-difference truncation error in derivative evaluation, the PINN solution still incurs function approximation error (finite network capacity), optimization error (non-convex loss landscape), and generalization error (finite collocation sampling).
 
@@ -93,7 +97,9 @@ Through algorithmic automatic differentiation (autograd), gradients with respect
 
 We evaluate the canonical 1D transient heat conduction equation governing thermal diffusion through a homogeneous, isotropic medium:
 
-$$\frac{\partial u}{\partial t} = \alpha \frac{\partial^2 u}{\partial x^2}, \quad x \in (0, 1), \quad t \in (0, 1)$$
+$$
+\frac{\partial u}{\partial t} = \alpha \frac{\partial^2 u}{\partial x^2}, \quad x \in (0, 1), \quad t \in (0, 1)
+$$
 
 where:
 - $u(x, t)$ represents the dimensionless temperature field.
@@ -104,7 +110,9 @@ where:
 ### Analytical Ground Truth
 Using separation of variables, the unique closed-form analytical solution is:
 
-$$u^*(x, t) = \sin(\pi x) \exp(-\alpha \pi^2 t)$$
+$$
+u^*(x, t) = \sin(\pi x) \exp(-\alpha \pi^2 t)
+$$
 
 ---
 
@@ -123,13 +131,19 @@ The PINN methodology proceeds in four steps:
 ### Autograd Derivation
 Let $\hat{u}_\theta(x, t)$ be the neural network output. Using PyTorch reverse-mode automatic differentiation:
 
-$$\frac{\partial \hat{u}_\theta}{\partial t} = \nabla_t \hat{u}_\theta(x, t)$$
+$$
+\frac{\partial \hat{u}_\theta}{\partial t} = \nabla_t \hat{u}_\theta(x, t)
+$$
 
-$$\frac{\partial \hat{u}_\theta}{\partial x} = \nabla_x \hat{u}_\theta(x, t), \quad \frac{\partial^2 \hat{u}_\theta}{\partial x^2} = \nabla_x \left( \frac{\partial \hat{u}_\theta}{\partial x} \right)$$
+$$
+\frac{\partial \hat{u}_\theta}{\partial x} = \nabla_x \hat{u}_\theta(x, t), \quad \frac{\partial^2 \hat{u}_\theta}{\partial x^2} = \nabla_x \left( \frac{\partial \hat{u}_\theta}{\partial x} \right)
+$$
 
 The governing PDE residual is:
 
-$$f_\theta(x, t) \equiv \frac{\partial \hat{u}_\theta}{\partial t} - \alpha \frac{\partial^2 \hat{u}_\theta}{\partial x^2}$$
+$$
+f_\theta(x, t) \equiv \frac{\partial \hat{u}_\theta}{\partial t} - \alpha \frac{\partial^2 \hat{u}_\theta}{\partial x^2}
+$$
 
 For an exact physical solution, $f_\theta(x, t) = 0$ everywhere in $\Omega = (0, 1) \times (0, 1)$.
 
@@ -153,18 +167,29 @@ All architectural hyperparameters are completely decoupled into `src/pinn/config
 
 The total objective function is a weighted linear combination of three distinct mean-squared error penalties:
 
-$$\mathcal{L}_{\text{total}} = \lambda_{\text{PDE}} \mathcal{L}_{\text{PDE}} + \lambda_{\text{IC}} \mathcal{L}_{\text{IC}} + \lambda_{\text{BC}} \mathcal{L}_{\text{BC}}$$
+$$
+\mathcal{L}_{\text{total}} = \lambda_{\text{PDE}} \mathcal{L}_{\text{PDE}} + \lambda_{\text{IC}} \mathcal{L}_{\text{IC}} + \lambda_{\text{BC}} \mathcal{L}_{\text{BC}}
+$$
 
-1. **PDE Residual Loss** ($N_f$ collocation points):
-   $$\mathcal{L}_{\text{PDE}} = \frac{1}{N_f} \sum_{i=1}^{N_f} \left| \frac{\partial \hat{u}_\theta}{\partial t}(x_f^i, t_f^i) - \alpha \frac{\partial^2 \hat{u}_\theta}{\partial x^2}(x_f^i, t_f^i) \right|^2$$
+### 1. PDE Residual Loss ($N_f$ collocation points)
 
-2. **Initial Condition Loss** ($N_0$ points at $t=0$):
-   $$\mathcal{L}_{\text{IC}} = \frac{1}{N_0} \sum_{j=1}^{N_0} \left| \hat{u}_\theta(x_0^j, 0) - \sin(\pi x_0^j) \right|^2$$
+$$
+\mathcal{L}_{\text{PDE}} = \frac{1}{N_f} \sum_{i=1}^{N_f} \left| \frac{\partial \hat{u}_\theta}{\partial t}(x_f^i, t_f^i) - \alpha \frac{\partial^2 \hat{u}_\theta}{\partial x^2}(x_f^i, t_f^i) \right|^2
+$$
 
-3. **Boundary Condition Loss** ($N_b$ points at $x \in \{0, 1\}$):
-   $$\mathcal{L}_{\text{BC}} = \frac{1}{N_b} \sum_{k=1}^{N_b} \left( |\hat{u}_\theta(0, t_b^k)|^2 + |\hat{u}_\theta(1, t_b^k)|^2 \right)$$
+### 2. Initial Condition Loss ($N_0$ points at $t = 0$)
 
-Weights $\lambda_{\text{PDE}} = 1.0, \lambda_{\text{IC}} = 1.0, \lambda_{\text{BC}} = 1.0$ by default.
+$$
+\mathcal{L}_{\text{IC}} = \frac{1}{N_0} \sum_{j=1}^{N_0} \left| \hat{u}_\theta(x_0^j, 0) - \sin(\pi x_0^j) \right|^2
+$$
+
+### 3. Boundary Condition Loss ($N_b$ points at $x \in \{0, 1\}$)
+
+$$
+\mathcal{L}_{\text{BC}} = \frac{1}{N_b} \sum_{k=1}^{N_b} \left( \left| \hat{u}_\theta(0, t_b^k) \right|^2 + \left| \hat{u}_\theta(1, t_b^k) \right|^2 \right)
+$$
+
+Weights are set to $\lambda_{\text{PDE}} = 1.0$, $\lambda_{\text{IC}} = 1.0$, $\lambda_{\text{BC}} = 1.0$ by default.
 
 ---
 
@@ -183,16 +208,31 @@ Weights $\lambda_{\text{PDE}} = 1.0, \lambda_{\text{IC}} = 1.0, \lambda_{\text{B
 We assess accuracy across a high-resolution, uniform spatio-temporal validation grid ($N_x = 101, N_t = 101$, total $N = 10,201$ verification points) against the exact analytical solution $u^*(x, t)$.
 
 We compute five standard scientific error metrics over the $N$ evaluation points $(x_i, t_i)$:
-1. **Mean Absolute Error (MAE)**:
-   $$\text{MAE} = \frac{1}{N} \sum_{i=1}^N \left| u^*(x_i, t_i) - \hat{u}_\theta(x_i, t_i) \right|$$
-2. **Mean Squared Error (MSE)**:
-   $$\text{MSE} = \frac{1}{N} \sum_{i=1}^N \left| u^*(x_i, t_i) - \hat{u}_\theta(x_i, t_i) \right|^2$$
-3. **Root Mean Squared Error (RMSE)**:
-   $$\text{RMSE} = \sqrt{\text{MSE}} = \sqrt{\frac{1}{N} \sum_{i=1}^N \left| u^*(x_i, t_i) - \hat{u}_\theta(x_i, t_i) \right|^2}$$
-4. **Relative $L_2$ Error**:
-   $$\text{Relative } L_2 = \frac{\|u^* - \hat{u}_\theta\|_2}{\|u^*\|_2} = \frac{\sqrt{\sum_{i=1}^N |u^*(x_i, t_i) - \hat{u}_\theta(x_i, t_i)|^2}}{\sqrt{\sum_{i=1}^N |u^*(x_i, t_i)|^2}}$$
-5. **Maximum Absolute Error ($L_\infty$)**:
-   $$L_\infty = \max_{1 \le i \le N} \left| u^*(x_i, t_i) - \hat{u}_\theta(x_i, t_i) \right|$$
+
+- **Mean Absolute Error (MAE)**:
+$$
+\text{MAE} = \frac{1}{N} \sum_{i=1}^N \left| u^*(x_i, t_i) - \hat{u}_\theta(x_i, t_i) \right|
+$$
+
+- **Mean Squared Error (MSE)**:
+$$
+\text{MSE} = \frac{1}{N} \sum_{i=1}^N \left| u^*(x_i, t_i) - \hat{u}_\theta(x_i, t_i) \right|^2
+$$
+
+- **Root Mean Squared Error (RMSE)**:
+$$
+\text{RMSE} = \sqrt{\text{MSE}} = \sqrt{\frac{1}{N} \sum_{i=1}^N \left| u^*(x_i, t_i) - \hat{u}_\theta(x_i, t_i) \right|^2}
+$$
+
+- **Relative $L_2$ Error**:
+$$
+\text{Relative } L_2 = \frac{\|u^* - \hat{u}_\theta\|_2}{\|u^*\|_2} = \frac{\sqrt{\sum_{i=1}^N |u^*(x_i, t_i) - \hat{u}_\theta(x_i, t_i)|^2}}{\sqrt{\sum_{i=1}^N |u^*(x_i, t_i)|^2}}
+$$
+
+- **Maximum Absolute Error ($L_\infty$)**:
+$$
+L_\infty = \max_{1 \le i \le N} \left| u^*(x_i, t_i) - \hat{u}_\theta(x_i, t_i) \right|
+$$
 
 ---
 
@@ -200,31 +240,49 @@ We compute five standard scientific error metrics over the $N$ evaluation points
 
 We implement the 2nd-order implicit **Crank-Nicolson** finite difference scheme for comparison:
 
-$$\frac{u_i^{n+1} - u_i^n}{\Delta t} = \frac{\alpha}{2} \left[ \frac{u_{i+1}^{n+1} - 2u_i^{n+1} + u_{i-1}^{n+1}}{\Delta x^2} + \frac{u_{i+1}^n - 2u_i^n + u_{i-1}^n}{\Delta x^2} \right]$$
+$$
+\frac{u_i^{n+1} - u_i^n}{\Delta t} = \frac{\alpha}{2} \left[ \frac{u_{i+1}^{n+1} - 2u_i^{n+1} + u_{i-1}^{n+1}}{\Delta x^2} + \frac{u_{i+1}^n - 2u_i^n + u_{i-1}^n}{\Delta x^2} \right]
+$$
 
 Letting $r = \frac{\alpha \Delta t}{\Delta x^2}$, the interior node system forms a tridiagonal system $\mathbf{A} \mathbf{u}^{n+1} = \mathbf{B} \mathbf{u}^n$ solved via banded linear elimination (`scipy.linalg.solve_banded`).
 
 ### Stability & Monotonicity Qualification
 
-1. **A-Stability (Unconditional $L_2$ Stability)**:
-   The von Neumann amplification factor for the linear diffusion equation is:
-   $$\xi(\theta) = \frac{1 - 2r \sin^2(\theta/2)}{1 + 2r \sin^2(\theta/2)}, \quad \text{where } r = \frac{\alpha \Delta t}{\Delta x^2}$$
-   Because $r > 0$ and $\sin^2(\theta/2) \ge 0$, it follows that $-1 < \xi(\theta) \le 1$ for all spatial wavenumbers $\theta = k \Delta x$ and all mesh ratios $r > 0$. Therefore, $|\xi(\theta)| \le 1$ unconditionally, proving that the Crank–Nicolson scheme is **A-stable** and unconditionally stable in the $L_2$ sense.
+### 1. A-Stability (Unconditional $L_2$ Stability)
+The von Neumann amplification factor for the linear diffusion equation is:
 
-2. **High-Frequency Amplification & Spurious Oscillations**:
-   Although stable, Crank–Nicolson is **not L-stable**. For the highest-frequency spatial Fourier mode ($\theta = \pi$, corresponding to grid-scale alternating modes), the amplification factor simplifies to:
-   $$\xi(\pi) = \frac{1 - 2r}{1 + 2r}$$
-   When $r > 1$, $\xi(\pi)$ becomes negative ($\xi(\pi) < 0$). In the limit:
-   $$\text{as } r \to \infty, \quad \xi(\pi) \to -1, \quad \text{while } |\xi(\pi)| \to 1$$
-   While the magnitude remains bounded by unity ($|\xi| \le 1$, preserving $L_2$ stability), the negative sign causes high-frequency error components to alternate in sign at consecutive time steps, yielding non-physical spurious oscillations rather than smooth monotonic decay.
+$$
+\xi(\theta) = \frac{1 - 2r \sin^2(\theta/2)}{1 + 2r \sin^2(\theta/2)}, \quad \text{where } r = \frac{\alpha \Delta t}{\Delta x^2}
+$$
 
-3. **Monotonicity Criterion**:
-   To guarantee strict monotonicity and prevent high-frequency oscillations for arbitrary initial conditions containing non-smooth data or sharp gradients, the mesh ratio must satisfy:
-   $$r = \frac{\alpha \Delta t}{\Delta x^2} \le 1 \implies \Delta t \le \frac{\Delta x^2}{\alpha}$$
-   This condition serves as a **sufficient monotonicity criterion**, *not* as the overall numerical stability condition (which remains unconditional).
+Because $r > 0$ and $\sin^2(\theta/2) \ge 0$, it follows that $-1 < \xi(\theta) \le 1$ for all spatial wavenumbers $\theta = k \Delta x$ and all mesh ratios $r > 0$. Therefore, $|\xi(\theta)| \le 1$ unconditionally, proving that the Crank–Nicolson scheme is **A-stable** and unconditionally stable in the $L_2$ sense.
 
-4. **Smooth Sine Initial Condition**:
-   For our canonical benchmark with initial condition $u(x, 0) = \sin(\pi x)$, only the fundamental Fourier mode ($\theta = \pi \Delta x \ll 1$) has non-zero amplitude; high-frequency modes ($\theta \approx \pi$) are absent. For this fundamental mode, $\xi(\theta) > 0$ remains strictly positive and smooth. Consequently, the scheme exhibits textbook second-order convergence $\mathcal{O}(\Delta x^2 + \Delta t^2)$ without visible spurious oscillations, even when operating in the non-monotonic parameter regime ($r = 40.0$).
+### 2. High-Frequency Amplification & Spurious Oscillations
+Although stable, Crank–Nicolson is **not L-stable**. For the highest-frequency spatial Fourier mode ($\theta = \pi$, corresponding to grid-scale alternating modes), the amplification factor simplifies to:
+
+$$
+\xi(\pi) = \frac{1 - 2r}{1 + 2r}
+$$
+
+When $r > 1$, $\xi(\pi)$ becomes negative ($\xi(\pi) < 0$). In the limit:
+
+$$
+\text{as } r \to \infty, \quad \xi(\pi) \to -1, \quad \text{while } |\xi(\pi)| \to 1
+$$
+
+While the magnitude remains bounded by unity ($|\xi| \le 1$, preserving $L_2$ stability), the negative sign causes high-frequency error components to alternate in sign at consecutive time steps, yielding non-physical spurious oscillations rather than smooth monotonic decay.
+
+### 3. Monotonicity Criterion
+To guarantee strict monotonicity and prevent high-frequency oscillations for arbitrary initial conditions containing non-smooth data or sharp gradients, the mesh ratio must satisfy:
+
+$$
+r = \frac{\alpha \Delta t}{\Delta x^2} \le 1 \implies \Delta t \le \frac{\Delta x^2}{\alpha}
+$$
+
+This condition serves as a **sufficient monotonicity criterion**, *not* as the overall numerical stability condition (which remains unconditional).
+
+### 4. Smooth Sine Initial Condition
+For our canonical benchmark with initial condition $u(x, 0) = \sin(\pi x)$, only the fundamental Fourier mode ($\theta = \pi \Delta x \ll 1$) has non-zero amplitude; high-frequency modes ($\theta \approx \pi$) are absent. For this fundamental mode, $\xi(\theta) > 0$ remains strictly positive and smooth. Consequently, the scheme exhibits textbook second-order convergence $\mathcal{O}(\Delta x^2 + \Delta t^2)$ without visible spurious oscillations, even when operating in the non-monotonic parameter regime ($r = 40.0$).
 
 ---
 
@@ -301,21 +359,29 @@ This project adheres to strict reproducibility standards:
 
 ### Quick Setup
 
+1. **Clone repository**:
 ```bash
-# 1. Clone repository
 git clone https://github.com/Arashsyberbrother/physics-informed-neural-network-lab.git
 cd physics-informed-neural-network-lab
+```
 
-# 2. Create virtual environment
+2. **Create virtual environment**:
+```bash
 python -m venv .venv
+```
 
-# Activate on Windows (CMD / PowerShell):
+3. **Activate virtual environment**:
+- **Windows** (PowerShell / Command Prompt):
+```powershell
 .venv\Scripts\activate
-
-# Activate on Linux / macOS:
+```
+- **Linux / macOS**:
+```bash
 source .venv/bin/activate
+```
 
-# 3. Install dependencies
+4. **Install dependencies**:
+```bash
 pip install -r requirements.txt
 ```
 
