@@ -58,18 +58,20 @@ Rather than approximating spatial and temporal derivatives via truncated numeric
 
 $$f_\theta(x, t) \equiv \frac{\partial u_\theta}{\partial t} - \alpha \frac{\partial^2 u_\theta}{\partial x^2}$$
 
+While autograd avoids finite-difference truncation error in derivative evaluation, the PINN solution remains subject to function approximation error (finite network capacity), optimization error (non-convex loss landscape), and generalization error (finite collocation sampling).
+
 ### 3.2 Multi-Objective Loss Function
 The network parameters $\theta^*$ are determined by minimizing the composite loss:
 $$\theta^* = \arg\min_\theta \mathcal{L}_{\text{total}}(\theta)$$
 
-$$\mathcal{L}_{\text{total}} = \lambda_{\text{pde}} \mathcal{L}_{\text{pde}} + \lambda_{\text{ic}} \mathcal{L}_{\text{ic}} + \lambda_{\text{bc}} \mathcal{L}_{\text{bc}}$$
+$$\mathcal{L}_{\text{total}} = \lambda_{\text{PDE}} \mathcal{L}_{\text{PDE}} + \lambda_{\text{IC}} \mathcal{L}_{\text{IC}} + \lambda_{\text{BC}} \mathcal{L}_{\text{BC}}$$
 
 where:
 1. **PDE Residual Loss**: Enforces governing physical laws across $N_f$ interior domain collocation points:
-   $$\mathcal{L}_{\text{pde}} = \frac{1}{N_f} \sum_{i=1}^{N_f} \left| \frac{\partial u_\theta}{\partial t}(x_f^i, t_f^i) - \alpha \frac{\partial^2 u_\theta}{\partial x^2}(x_f^i, t_f^i) \right|^2$$
+   $$\mathcal{L}_{\text{PDE}} = \frac{1}{N_f} \sum_{i=1}^{N_f} \left| \frac{\partial u_\theta}{\partial t}(x_f^i, t_f^i) - \alpha \frac{\partial^2 u_\theta}{\partial x^2}(x_f^i, t_f^i) \right|^2$$
 
 2. **Initial Condition Loss**: Enforces the initial temperature profile across $N_0$ initial points:
-   $$\mathcal{L}_{\text{ic}} = \frac{1}{N_0} \sum_{j=1}^{N_0} \left| u_\theta(x_0^j, 0) - \sin(\pi x_0^j) \right|^2$$
+   $$\mathcal{L}_{\text{IC}} = \frac{1}{N_0} \sum_{j=1}^{N_0} \left| u_\theta(x_0^j, 0) - \sin(\pi x_0^j) \right|^2$$
 
 3. **Boundary Condition Loss**: Enforces Dirichlet wall conditions across $N_b$ boundary points:
-   $$\mathcal{L}_{\text{bc}} = \frac{1}{N_b} \sum_{k=1}^{N_b} \left( |u_\theta(0, t_b^k)|^2 + |u_\theta(1, t_b^k)|^2 \right)$$
+   $$\mathcal{L}_{\text{BC}} = \frac{1}{N_b} \sum_{k=1}^{N_b} \left( |u_\theta(0, t_b^k)|^2 + |u_\theta(1, t_b^k)|^2 \right)$$

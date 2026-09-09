@@ -21,26 +21,23 @@ where $\mathbf{A}$ and $\mathbf{B}$ are tridiagonal matrices of size $(N_x - 2) 
 
 ## 2. Stability and Monotonicity Analysis
 
-### 2.1 Von Neumann Stability (A-Stability)
-Assuming Fourier grid modes $u_j^n = \xi^n e^{i k j \Delta x}$, the amplification factor $\xi$ is:
-$$\xi(\theta) = \frac{1 - 2r \sin^2(\theta/2)}{1 + 2r \sin^2(\theta/2)}, \quad \theta = k \Delta x$$
+1. **A-Stability (Unconditional $L_2$ Stability)**:
+   Assuming Fourier spatial modes $u_j^n = \xi^n e^{i k j \Delta x}$, the von Neumann amplification factor is:
+   $$\xi(\theta) = \frac{1 - 2r \sin^2(\theta/2)}{1 + 2r \sin^2(\theta/2)}, \quad \theta = k \Delta x$$
+   Since $r > 0$ and $\sin^2(\theta/2) \ge 0$, it follows that $-1 < \xi(\theta) \le 1$ for all spatial wavenumbers $\theta$ and all mesh ratios $r > 0$. Thus, $|\xi(\theta)| \le 1$ unconditionally. Crank–Nicolson is **A-stable** for the linear diffusion equation (unconditionally stable in the $L_2$ sense).
 
-Since $r > 0$ and $\sin^2(\theta/2) \ge 0$:
-$$-1 < \xi(\theta) \le 1, \quad \forall r > 0, \; \forall \theta$$
+2. **High-Frequency Amplification & Spurious Oscillations**:
+   A critical nuance in numerical analysis is that Crank–Nicolson is **not L-stable**:
+   $$\lim_{r \to \infty} \xi(\pi) = \lim_{r \to \infty} \frac{1 - 2r}{1 + 2r} = -1$$
+   For the highest-frequency spatial Fourier mode ($\theta = \pi$), the amplification factor simplifies to $\xi(\pi) = \frac{1 - 2r}{1 + 2r}$, which becomes negative when $r > 1$. As $r \to \infty$, $\xi(\pi) \to -1$ while $|\xi(\pi)| \to 1$. While the magnitude remains bounded by unity ($|\xi| \le 1$) preserving $L_2$ stability, the alternating negative sign produces non-physical temporal oscillations across consecutive time steps.
 
-Thus, $|\xi(\theta)| \le 1$ unconditionally. Crank–Nicolson is A-stable for the linear diffusion equation (unconditionally stable in the $L_2$ sense).
+3. **Monotonicity Criterion**:
+   To guarantee strict monotonicity and prevent high-frequency oscillations for arbitrary initial conditions containing non-smooth data or sharp gradients, the mesh ratio must satisfy:
+   $$r = \frac{\alpha \Delta t}{\Delta x^2} \le 1 \implies \Delta t \le \frac{\Delta x^2}{\alpha}$$
+   This condition serves as a **sufficient monotonicity criterion**, *not* as the general stability condition (which remains unconditional).
 
-### 2.2 Potential Spurious Oscillations (Non-Monotonicity)
-A critical nuance in numerical analysis is that Crank–Nicolson is **not L-stable**:
-$$\lim_{r \to \infty} \xi(\pi) = \lim_{r \to \infty} \frac{1 - 2r}{1 + 2r} = -1$$
-
-For high-frequency spatial modes ($\theta = \pi$), the amplification factor $\xi(\pi) = \frac{1 - 2r}{1 + 2r}$ becomes negative when $r > 1$. As $r \to \infty$ for the highest-frequency mode, $\xi \to -1$ and $|\xi| \to 1$. While the magnitude remains bounded by unity ($|\xi| \le 1$) ensuring $L_2$ stability, this produces non-monotone/oscillatory behavior across time steps.
-
-The condition:
-$$r = \frac{\alpha \Delta t}{\Delta x^2} \le 1 \implies \Delta t \le \frac{\Delta x^2}{\alpha}$$
-serves as a sufficient monotonicity/non-oscillation condition for this discrete setting, **not** as the general stability condition.
-
-For smooth initial conditions (such as $u(x, 0) = \sin(\pi x)$, where only the fundamental Fourier mode $\theta = \pi \Delta x \ll 1$ has non-zero amplitude), high-frequency modes are absent, and the scheme exhibits clean quadratic convergence $\mathcal{O}(\Delta x^2 + \Delta t^2)$ even when $r > 1$.
+4. **Smooth Initial Condition**:
+   For smooth initial conditions such as $u(x, 0) = \sin(\pi x)$, where only the fundamental Fourier mode $\theta = \pi \Delta x \ll 1$ has non-zero amplitude, high-frequency oscillatory modes are absent. For this fundamental mode, $\xi(\theta) > 0$ decays smoothly, and the scheme exhibits textbook second-order convergence $\mathcal{O}(\Delta x^2 + \Delta t^2)$ without visible oscillation even when $r > 1$.
 
 ---
 
