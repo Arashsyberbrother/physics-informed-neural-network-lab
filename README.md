@@ -11,15 +11,18 @@ A rigorous, reproducible computational physics and scientific machine learning l
 
 ## Example Validation Result
 
-<div align="center">
-
 | Analytical Ground Truth | PINN Prediction | Pointwise Absolute Error |
 | :---: | :---: | :---: |
-| <img src="results/figures/analytical_solution.png" width="100%" alt="Analytical Ground Truth"/> | <img src="results/figures/pinn_solution.png" width="100%" alt="PINN Prediction"/> | <img src="results/figures/absolute_error.png" width="100%" alt="Pointwise Absolute Error"/> |
+| ![Analytical Ground Truth](results/figures/analytical_solution.png) | ![PINN Prediction](results/figures/pinn_solution.png) | ![Pointwise Absolute Error](results/figures/absolute_error.png) |
 
-</div>
+| Metric | Analytical Benchmark | PINN Prediction (Research Model) | Crank–Nicolson FDM Baseline |
+| :--- | :---: | :---: | :---: |
+| **Relative $L_2$ Error** | 0.00% (Exact) | **$9.0619 \times 10^{-3}$ (0.91%)** | $3.2792 \times 10^{-5}$ (0.003%) |
+| **Root Mean Squared Error (RMSE)** | 0.0000 | **$2.3021 \times 10^{-3}$** | $8.3307 \times 10^{-6}$ |
+| **Mean Absolute Error (MAE)** | 0.0000 | **$1.8756 \times 10^{-3}$** | $6.8204 \times 10^{-6}$ |
+| **Maximum Pointwise Error ($L_\infty$)** | 0.0000 | **$9.0255 \times 10^{-3}$** | $1.7521 \times 10^{-5}$ |
 
-> **Quantitative Validation Summary**: On a high-resolution $101 \times 101$ validation grid ($N = 10,201$ spatio-temporal points), the PINN predicts the transient temperature field with a Relative $L_2$ error of **$9.06 \times 10^{-3}$ (0.91%)**, an RMSE of **$2.30 \times 10^{-3}$**, and a Maximum Pointwise Absolute Error ($L_\infty$) of **$9.03 \times 10^{-3}$** against the analytical benchmark $u^*(x, t) = \sin(\pi x) \exp(-\alpha \pi^2 t)$.
+> **Validation Summary**: Across the $101 \times 101$ spatio-temporal evaluation grid ($N = 10,201$ verification points), the Physics-Informed Neural Network resolves the 1D transient heat equation with a relative $L_2$ error under 1% against the closed-form analytical benchmark $u^*(x, t) = \sin(\pi x) \exp(-\alpha \pi^2 t)$.
 
 ---
 
@@ -108,9 +111,9 @@ $$u^*(x, t) = \sin(\pi x) \exp(-\alpha \pi^2 t)$$
 ## 5. PINN Methodology
 
 The PINN methodology proceeds in four steps:
-1. **Network Parameterization**: Represent the unknown field $u(x, t)$ by a multi-layer perceptron $u_\theta(x, t)$ parameterized by synaptic weights and biases $\theta$.
+1. **Network Parameterization**: Represent the unknown field $u(x, t)$ by a multi-layer perceptron $\hat{u}_\theta(x, t)$ parameterized by synaptic weights and biases $\theta$.
 2. **Continuous Spatio-Temporal Sampling**: Sample coordinates in the interior domain, at the initial boundary, and along spatial boundaries using Latin Hypercube Sampling (LHS).
-3. **Autograd Differential Residuals**: Pass coordinate tensors through the network with gradient tracking enabled, evaluating $\partial u_\theta/\partial t$ and $\partial^2 u_\theta/\partial x^2$ with machine precision.
+3. **Autograd Differential Residuals**: Pass coordinate tensors through the network with gradient tracking enabled, evaluating $\partial \hat{u}_\theta/\partial t$ and $\partial^2 \hat{u}_\theta/\partial x^2$ with machine precision.
 4. **Constrained Gradient Descent**: Formulate a composite multi-objective loss function and update $\theta$ via gradient descent (Adam) with learning rate annealing.
 
 ---
@@ -118,15 +121,15 @@ The PINN methodology proceeds in four steps:
 ## 6. Mathematical Formulation
 
 ### Autograd Derivation
-Let $u_\theta(x, t)$ be the neural network output. Using PyTorch reverse-mode automatic differentiation:
+Let $\hat{u}_\theta(x, t)$ be the neural network output. Using PyTorch reverse-mode automatic differentiation:
 
-$$\frac{\partial u_\theta}{\partial t} = \nabla_t u_\theta(x, t)$$
+$$\frac{\partial \hat{u}_\theta}{\partial t} = \nabla_t \hat{u}_\theta(x, t)$$
 
-$$\frac{\partial u_\theta}{\partial x} = \nabla_x u_\theta(x, t), \quad \frac{\partial^2 u_\theta}{\partial x^2} = \nabla_x \left( \frac{\partial u_\theta}{\partial x} \right)$$
+$$\frac{\partial \hat{u}_\theta}{\partial x} = \nabla_x \hat{u}_\theta(x, t), \quad \frac{\partial^2 \hat{u}_\theta}{\partial x^2} = \nabla_x \left( \frac{\partial \hat{u}_\theta}{\partial x} \right)$$
 
 The governing PDE residual is:
 
-$$f_\theta(x, t) \equiv \frac{\partial u_\theta}{\partial t} - \alpha \frac{\partial^2 u_\theta}{\partial x^2}$$
+$$f_\theta(x, t) \equiv \frac{\partial \hat{u}_\theta}{\partial t} - \alpha \frac{\partial^2 \hat{u}_\theta}{\partial x^2}$$
 
 For an exact physical solution, $f_\theta(x, t) = 0$ everywhere in $\Omega = (0, 1) \times (0, 1)$.
 
@@ -139,7 +142,7 @@ The default network architecture is a fully connected Multi-Layer Perceptron (ML
 - **Hidden layers**: 4 hidden layers
 - **Neurons per hidden layer**: 64 neurons
 - **Activation function**: Hyperbolic Tangent ($\tanh$), ensuring continuous second derivatives $\mathcal{C}^2$
-- **Output layer**: 1 neuron (predicted scalar temperature $\hat{u}$)
+- **Output layer**: 1 neuron (predicted scalar temperature $\hat{u}_\theta$)
 - **Weight Initialization**: Glorot / Xavier Normal initialization (`torch.nn.init.xavier_normal_`), biases set to zero.
 
 All architectural hyperparameters are completely decoupled into `src/pinn/config.py` and configurable via YAML files.
@@ -153,13 +156,13 @@ The total objective function is a weighted linear combination of three distinct 
 $$\mathcal{L}_{\text{total}} = \lambda_{\text{PDE}} \mathcal{L}_{\text{PDE}} + \lambda_{\text{IC}} \mathcal{L}_{\text{IC}} + \lambda_{\text{BC}} \mathcal{L}_{\text{BC}}$$
 
 1. **PDE Residual Loss** ($N_f$ collocation points):
-   $$\mathcal{L}_{\text{PDE}} = \frac{1}{N_f} \sum_{i=1}^{N_f} \left| \frac{\partial u_\theta}{\partial t}(x_f^i, t_f^i) - \alpha \frac{\partial^2 u_\theta}{\partial x^2}(x_f^i, t_f^i) \right|^2$$
+   $$\mathcal{L}_{\text{PDE}} = \frac{1}{N_f} \sum_{i=1}^{N_f} \left| \frac{\partial \hat{u}_\theta}{\partial t}(x_f^i, t_f^i) - \alpha \frac{\partial^2 \hat{u}_\theta}{\partial x^2}(x_f^i, t_f^i) \right|^2$$
 
 2. **Initial Condition Loss** ($N_0$ points at $t=0$):
-   $$\mathcal{L}_{\text{IC}} = \frac{1}{N_0} \sum_{j=1}^{N_0} \left| u_\theta(x_0^j, 0) - \sin(\pi x_0^j) \right|^2$$
+   $$\mathcal{L}_{\text{IC}} = \frac{1}{N_0} \sum_{j=1}^{N_0} \left| \hat{u}_\theta(x_0^j, 0) - \sin(\pi x_0^j) \right|^2$$
 
 3. **Boundary Condition Loss** ($N_b$ points at $x \in \{0, 1\}$):
-   $$\mathcal{L}_{\text{BC}} = \frac{1}{N_b} \sum_{k=1}^{N_b} \left( |u_\theta(0, t_b^k)|^2 + |u_\theta(1, t_b^k)|^2 \right)$$
+   $$\mathcal{L}_{\text{BC}} = \frac{1}{N_b} \sum_{k=1}^{N_b} \left( |\hat{u}_\theta(0, t_b^k)|^2 + |\hat{u}_\theta(1, t_b^k)|^2 \right)$$
 
 Weights $\lambda_{\text{PDE}} = 1.0, \lambda_{\text{IC}} = 1.0, \lambda_{\text{BC}} = 1.0$ by default.
 
@@ -181,15 +184,15 @@ We assess accuracy across a high-resolution, uniform spatio-temporal validation 
 
 We compute five standard scientific error metrics over the $N$ evaluation points $(x_i, t_i)$:
 1. **Mean Absolute Error (MAE)**:
-   $$\text{MAE} = \frac{1}{N} \sum_{i=1}^N \left| u^*(x_i, t_i) - u_\theta(x_i, t_i) \right|$$
+   $$\text{MAE} = \frac{1}{N} \sum_{i=1}^N \left| u^*(x_i, t_i) - \hat{u}_\theta(x_i, t_i) \right|$$
 2. **Mean Squared Error (MSE)**:
-   $$\text{MSE} = \frac{1}{N} \sum_{i=1}^N \left| u^*(x_i, t_i) - u_\theta(x_i, t_i) \right|^2$$
+   $$\text{MSE} = \frac{1}{N} \sum_{i=1}^N \left| u^*(x_i, t_i) - \hat{u}_\theta(x_i, t_i) \right|^2$$
 3. **Root Mean Squared Error (RMSE)**:
-   $$\text{RMSE} = \sqrt{\text{MSE}} = \sqrt{\frac{1}{N} \sum_{i=1}^N \left| u^*(x_i, t_i) - u_\theta(x_i, t_i) \right|^2}$$
+   $$\text{RMSE} = \sqrt{\text{MSE}} = \sqrt{\frac{1}{N} \sum_{i=1}^N \left| u^*(x_i, t_i) - \hat{u}_\theta(x_i, t_i) \right|^2}$$
 4. **Relative $L_2$ Error**:
-   $$\text{Relative } L_2 = \frac{\|u^* - u_\theta\|_2}{\|u^*\|_2} = \frac{\sqrt{\sum_{i=1}^N |u^*(x_i, t_i) - u_\theta(x_i, t_i)|^2}}{\sqrt{\sum_{i=1}^N |u^*(x_i, t_i)|^2}}$$
+   $$\text{Relative } L_2 = \frac{\|u^* - \hat{u}_\theta\|_2}{\|u^*\|_2} = \frac{\sqrt{\sum_{i=1}^N |u^*(x_i, t_i) - \hat{u}_\theta(x_i, t_i)|^2}}{\sqrt{\sum_{i=1}^N |u^*(x_i, t_i)|^2}}$$
 5. **Maximum Absolute Error ($L_\infty$)**:
-   $$L_\infty = \max_{1 \le i \le N} \left| u^*(x_i, t_i) - u_\theta(x_i, t_i) \right|$$
+   $$L_\infty = \max_{1 \le i \le N} \left| u^*(x_i, t_i) - \hat{u}_\theta(x_i, t_i) \right|$$
 
 ---
 
