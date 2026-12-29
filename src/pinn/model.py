@@ -1,34 +1,29 @@
 """Neural network architectures for Physics-Informed Neural Networks."""
 from __future__ import annotations
 
-import math
-from typing import Callable, Union
 import torch
 import torch.nn as nn
 from src.pinn.config import ModelConfig
 
 
 class SineActivation(nn.Module):
-    """Sine activation function: f(x) = sin(x)."""
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return torch.sin(x)
 
 
 def get_activation(activation_name: str) -> nn.Module:
-    """Return activation module from name."""
-    act = activation_name.lower()
-    if act == "tanh":
-        return nn.Tanh()
-    elif act == "sin" or act == "sine":
-        return SineActivation()
-    elif act == "gelu":
-        return nn.GELU()
-    elif act == "relu":
-        return nn.ReLU()
-    elif act == "silu":
-        return nn.SiLU()
-    else:
+    activations = {
+        "tanh": nn.Tanh,
+        "sin": SineActivation,
+        "sine": SineActivation,
+        "gelu": nn.GELU,
+        "relu": nn.ReLU,
+        "silu": nn.SiLU,
+    }
+    key = activation_name.lower()
+    if key not in activations:
         raise ValueError(f"Unsupported activation function: {activation_name}")
+    return activations[key]()
 
 
 class PINN(nn.Module):
