@@ -3,7 +3,7 @@
 [![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)](https://www.python.org/downloads/release/python-31011/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.13.0-ee4c2c.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-19%20passed-brightgreen.svg)](tests/)
+[![CI](https://github.com/Arashsyberbrother/physics-informed-neural-network-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Arashsyberbrother/physics-informed-neural-network-lab/actions/workflows/ci.yml)
 
 A rigorous, reproducible computational physics and scientific machine learning laboratory benchmarking **Physics-Informed Neural Networks (PINNs)** against both exact analytical solutions and classical finite-difference numerical methods for partial differential equations (PDEs).
 
